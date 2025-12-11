@@ -1,0 +1,5 @@
+{
+  "name": "RestoMarket CRM",
+  "description": "A comprehensive CRM and Analytics dashboard for restaurants to track performance across delivery marketplaces (iFood, Uber Eats, 99 Food) powered by Gemini AI insights.",
+  "requestFramePermissions": []
+}
