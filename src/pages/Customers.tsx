@@ -1,60 +1,153 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Search, MoreVertical, Phone, Video, Paperclip, Send, Smile, Info, ShoppingBag } from 'lucide-react';
 import NewOrderModal from '../components/NewOrderModal';
+import { Customer, Message } from '../types';
+import { customerService } from '../services/customerService';
+import { HubConnectionBuilder, HubConnection, LogLevel } from '@microsoft/signalr';
 
-interface Message {
-    id: number;
-    text: string;
-    sender: 'me' | 'other';
-    time: string;
-}
-
-interface Customer {
-    id: number;
-    name: string;
-    avatar: string;
-    lastMessage: string;
-    time: string;
-    unread: number;
-    status: 'online' | 'offline';
-    source: 'iFood' | 'Uber Eats' | 'Rappi';
-}
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const ENABLE_MOCK = import.meta.env.VITE_ENABLE_MOCK === 'true';
 
 const Customers: React.FC = () => {
-    const [activeChat, setActiveChat] = useState<number>(1);
+    const [activeChat, setActiveChat] = useState<string | null>(null);
     const [inputValue, setInputValue] = useState('');
     const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
 
-    // Mock Data
-    const customers: Customer[] = [
-        { id: 1, name: 'Ana Silva', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80', lastMessage: 'Meu pedido está atrasado?', time: '10:30', unread: 2, status: 'online', source: 'iFood' },
-        { id: 2, name: 'Carlos Santos', avatar: 'https://images.unsplash.com/photo-1519244703995-f4e0f30006d5?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80', lastMessage: 'Obrigado pela entrega rápida!', time: 'Ontem', unread: 0, status: 'offline', source: 'Uber Eats' },
-        { id: 3, name: 'Marina Costa', avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80', lastMessage: 'Gostaria de pedir molho extra', time: 'Ontem', unread: 0, status: 'offline', source: 'Rappi' },
-        { id: 4, name: 'Roberto Almeida', avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80', lastMessage: 'O cupom não funcionou', time: 'Terça', unread: 0, status: 'offline', source: 'iFood' },
-    ];
+    const [customers, setCustomers] = useState<Customer[]>([]);
+    const [messages, setMessages] = useState<Record<string, Message[]>>({});
+    const [connection, setConnection] = useState<HubConnection | null>(null);
+    const messagesEndRef = useRef<HTMLDivElement>(null);
 
-    const messages: Record<number, Message[]> = {
-        1: [
-            { id: 1, text: 'Olá, bom dia! Fiz um pedido agora pouco.', sender: 'other', time: '10:28' },
-            { id: 2, text: 'Gostaria de saber se já saiu para entrega.', sender: 'other', time: '10:29' },
-            { id: 3, text: 'Bom dia, Ana! Seu pedido está sendo preparado neste momento.', sender: 'me', time: '10:30' },
-            { id: 4, text: 'Meu pedido está atrasado?', sender: 'other', time: '10:30' },
-        ],
-        2: [],
-        3: [],
-        4: []
+    // Initial Fetch
+    useEffect(() => {
+        loadCustomers();
+    }, []);
+
+    // SignalR Connection
+    useEffect(() => {
+        if (ENABLE_MOCK) return;
+
+        const newConnection = new HubConnectionBuilder()
+            .withUrl(`${API_BASE_URL}/hubs/messaging`) // Assuming this hub exists
+            .withAutomaticReconnect()
+            .configureLogging(LogLevel.Information)
+            .build();
+
+        setConnection(newConnection);
+    }, []);
+
+    useEffect(() => {
+        if (connection) {
+            connection.start()
+                .then(() => {
+                    console.log('Messaging Hub Connected');
+
+                    connection.on('NewMessageReceived', (message: Message, customerId: string) => {
+                        console.log('New Message', message);
+
+                        // Update messages
+                        setMessages(prev => ({
+                            ...prev,
+                            [customerId]: [...(prev[customerId] || []), message]
+                        }));
+
+                        // Update customer list (last message, unread count, etc)
+                        setCustomers(prev => prev.map(c => {
+                            if (c.id === customerId) {
+                                return {
+                                    ...c,
+                                    lastMessage: message.text,
+                                    time: message.time,
+                                    unreadMessagesCount: activeChat === customerId ? 0 : c.unreadMessagesCount + 1
+                                };
+                            }
+                            return c;
+                        }));
+                    });
+                })
+                .catch(e => console.error('Messaging Hub Connection Failed', e));
+
+            return () => {
+                connection.stop();
+            };
+        }
+    }, [connection, activeChat]);
+
+    // Load Chat History when activeChat changes
+    useEffect(() => {
+        if (activeChat && !messages[activeChat]) {
+            loadChatHistory(activeChat);
+        }
+        // Mark as read (mock logic for now, could be an API call)
+        if (activeChat) {
+            setCustomers(prev => prev.map(c =>
+                c.id === activeChat ? { ...c, unreadMessagesCount: 0 } : c
+            ));
+        }
+    }, [activeChat]);
+
+    // Scroll to bottom
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [messages, activeChat]);
+
+
+    const loadCustomers = async () => {
+        try {
+            const data = await customerService.getCustomers();
+            setCustomers(data);
+            if (data.length > 0 && !activeChat) {
+                setActiveChat(data[0].id);
+            }
+        } catch (error) {
+            console.error(error);
+        }
     };
 
-    const handleSendMessage = (e: React.FormEvent) => {
+    const loadChatHistory = async (customerId: string) => {
+        try {
+            const history = await customerService.getChatHistory(customerId);
+            setMessages(prev => ({
+                ...prev,
+                [customerId]: history
+            }));
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
+    const handleSendMessage = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!inputValue.trim()) return;
-        // Logica de envio (mock)
-        console.log('Enviando:', inputValue);
-        setInputValue('');
+        if (!inputValue.trim() || !activeChat) return;
+
+        try {
+            const sentMessage = await customerService.sendMessage(activeChat, inputValue);
+
+            // Optimistic update (or wait for signalR? usually safe to add own message)
+            setMessages(prev => ({
+                ...prev,
+                [activeChat]: [...(prev[activeChat] || []), sentMessage]
+            }));
+
+            setCustomers(prev => prev.map(c => {
+                if (c.id === activeChat) {
+                    return {
+                        ...c,
+                        lastMessage: sentMessage.text,
+                        time: sentMessage.time
+                    };
+                }
+                return c;
+            }));
+
+            setInputValue('');
+        } catch (error) {
+            alert('Erro ao enviar mensagem');
+        }
     };
 
     const currentCustomer = customers.find(c => c.id === activeChat);
-    const currentMessages = messages[activeChat] || [];
+    const currentMessages = activeChat ? (messages[activeChat] || []) : [];
 
     return (
         <div className="flex bg-white rounded-xl shadow-sm border border-gray-200 h-[calc(100vh-140px)] overflow-hidden">
@@ -81,7 +174,7 @@ const Customers: React.FC = () => {
                         >
                             <div className="relative">
                                 <img
-                                    src={customer.avatar}
+                                    src={customer.avatarUrl || `https://ui-avatars.com/api/?name=${customer.name}`}
                                     alt={customer.name}
                                     className="w-12 h-12 rounded-full object-cover"
                                 />
@@ -96,9 +189,9 @@ const Customers: React.FC = () => {
                                 </div>
                                 <div className="flex justify-between items-center">
                                     <p className="text-sm text-gray-500 truncate w-32">{customer.lastMessage}</p>
-                                    {customer.unread > 0 && (
+                                    {customer.unreadMessagesCount > 0 && (
                                         <span className="bg-blue-600 text-white text-xs font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center">
-                                            {customer.unread}
+                                            {customer.unreadMessagesCount}
                                         </span>
                                     )}
                                 </div>
@@ -122,7 +215,7 @@ const Customers: React.FC = () => {
                 <div className="h-16 flex items-center justify-between px-6 bg-white border-b border-gray-200">
                     <div className="flex items-center">
                         <img
-                            src={currentCustomer?.avatar}
+                            src={currentCustomer?.avatarUrl || (currentCustomer ? `https://ui-avatars.com/api/?name=${currentCustomer.name}` : '')}
                             alt={currentCustomer?.name}
                             className="w-10 h-10 rounded-full object-cover"
                         />
@@ -174,6 +267,7 @@ const Customers: React.FC = () => {
                             </div>
                         </div>
                     ))}
+                    <div ref={messagesEndRef} />
                 </div>
 
                 {/* Input Area */}

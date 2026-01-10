@@ -84,50 +84,7 @@ Retorna a lista de clientes com o resumo da última interação.
   ]
   ```
 
-### Histórico de Mensagens
-Retorna todas as mensagens trocadas com um cliente específico.
 
-- **Método:** `GET`
-- **Rota:** `/api/cutomers/{id}/message`
-- **Resposta (200 OK):**
-  ```json
-  [
-    {
-      "id": "guid-da-mensagem",
-      "text": "Olá, boa tarde",
-      "sender": "other", // 'other' (cliente) ou 'me' (atendente)
-      "time": "22/12/2025"
-    }
-  ]
-  ```
-
-### Enviar Mensagem (Como Atendente)
-Envia uma mensagem para o cliente (registrada como enviada pelo sistema/atendente).
-
-- **Método:** `POST`
-- **Rota:** `/api/cutomers/{id}/messages`
-- **Corpo da Requisição (JSON):**
-  ```json
-  {
-    "text": "Seu pedido já saiu para entrega."
-  }
-  ```
-- **Resposta (200 OK):** Retorna o objeto `MessageDTO` criado.
-
-### Simular Mensagem (Como Cliente)
-Envia uma mensagem como se fosse o cliente (útil para testes ou integração com webhooks externos).
-
-- **Método:** `POST`
-- **Rota:** `/api/cutomers/{id}/simulate-client`
-- **Corpo da Requisição (JSON):**
-  ```json
-  {
-    "text": "Obrigado!"
-  }
-  ```
-- **Resposta (200 OK):** Retorna o objeto `MessageDTO` criado.
-
----
 
 ## Pedidos (`/api/orders`)
 
@@ -169,7 +126,38 @@ Altera o status de um pedido existente.
 - **Corpo da Requisição (JSON):**
   ```json
   {
-    "status": 1 // Enum: 0 (New), 1 (Preparation), 2 (Ready), 3 (Delivery), 4 (Completed), 5 (Cancelled)
+    "status": 1 // Enum: 0 (New), 1 (Preparing), 2 (Ready), 3 (Delivery), 4 (Completed), 5 (Cancelled)
   }
   ```
 - **Resposta (200 OK):** Retorna o objeto `Order` atualizado.
+
+---
+
+## Integrações (`/api/integrations`)
+
+Gerencia configurações de integrações externas. **Nota:** Requer autenticação.
+
+### Salvar Integração
+Salva ou atualiza a configuração de uma integração.
+
+- **Método:** `POST`
+- **Rota:** `/api/integrations`
+- **Corpo da Requisição (JSON):**
+  ```json
+  {
+    "pProvider": "IFood",
+    "pConfigurationJson": {
+      "merchantId": "string",
+      "clientId": "string",
+      "clientSecret": "string",
+      "username": "string",
+      "password": "string"
+    }
+  }
+  ```
+- **Resposta (200 OK):**
+  ```json
+  {
+    "message": "Integração salva com sucesso!"
+  }
+  ```
