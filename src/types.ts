@@ -38,3 +38,27 @@ export interface AIAnalysisResult {
   weaknesses: string[];
   recommendations: string[];
 }
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: 'admin' | 'user';
+}
+
+export interface AuthResponse {
+  token: string;
+  user: User;
+}
+
+export interface LoginData {
+  pEmail: string;
+  pPassword: string;
+}
+
+export interface RegisterData {
+  pName: string;
+  pEmail: string;
+  pPassword: string;
+  pRole: 'admin' | 'user';
+}

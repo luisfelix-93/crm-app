@@ -1,6 +1,7 @@
 import React from 'react';
-import { LayoutDashboard, ShoppingBag, Users, Settings, PieChart, Store } from 'lucide-react';
+import { LayoutDashboard, ShoppingBag, Users, Settings, PieChart, Store, LogOut } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface SidebarProps {
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { logout } = useAuth();
 
   // Extract the current path segment to match with IDs
   const currentPath = location.pathname === '/' ? 'dashboard' : location.pathname.substring(1);
@@ -64,6 +66,17 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
               </button>
             );
           })}
+
+          <button
+            onClick={() => {
+              logout();
+              setIsOpen(false);
+            }}
+            className="flex items-center w-full px-4 py-3 text-sm font-medium rounded-lg text-red-600 hover:bg-red-50 transition-colors duration-150 mt-4"
+          >
+            <LogOut className="w-5 h-5 mr-3 text-red-600" />
+            Sair
+          </button>
         </nav>
 
 

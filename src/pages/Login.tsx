@@ -1,24 +1,31 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Lock, Mail, ArrowRight, ChefHat } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { Link, useLocation } from 'react-router-dom';
 
-interface LoginProps {
-    onLogin: () => void;
-}
-
-const Login: React.FC<LoginProps> = ({ onLogin }) => {
+const Login: React.FC = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState('');
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const { login } = useAuth();
+    const location = useLocation();
+    const successMessage = location.state?.message;
+
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
-        // Simulate API call
-        setTimeout(() => {
+        setError('');
+
+        try {
+            await login({ pEmail: email, pPassword: password });
+            console.log("Login realisado")
+        } catch (err: any) {
+            setError(err.message || 'Falha na autenticação. Verifique suas credenciais.');
             setIsLoading(false);
-            onLogin();
-        }, 1000);
+        }
     };
 
     return (
@@ -39,6 +46,18 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
 
             <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
                 <div className="bg-white py-8 px-4 shadow-xl shadow-gray-200/50 sm:rounded-2xl sm:px-10 border border-gray-100">
+                    {successMessage && (
+                        <div className="mb-4 bg-green-50 border-l-4 border-green-400 p-4">
+                            <p className="text-sm text-green-700">{successMessage}</p>
+                        </div>
+                    )}
+
+                    {error && (
+                        <div className="mb-4 bg-red-50 border-l-4 border-red-400 p-4">
+                            <p className="text-sm text-red-700">{error}</p>
+                        </div>
+                    )}
+
                     <form className="space-y-6" onSubmit={handleSubmit}>
                         <div>
                             <label htmlFor="email" className="block text-sm font-medium text-gray-700">
@@ -151,9 +170,9 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                         </div>
 
                         <div className="mt-6 grid grid-cols-1">
-                            <span className="w-full inline-flex justify-center text-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-lg text-gray-500 bg-white hover:bg-gray-50 cursor-pointer transition-colors">
-                                Entre em contato com o suporte
-                            </span>
+                            <Link to="/register" className="w-full inline-flex justify-center text-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 cursor-pointer transition-colors">
+                                Criar uma conta agora
+                            </Link>
                         </div>
                     </div>
                 </div>
