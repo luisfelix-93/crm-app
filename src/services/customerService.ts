@@ -39,7 +39,7 @@ export const customerService = {
 
         const { token } = authService.getStoredAuth();
 
-        const response = await fetch(`${API_BASE_URL}/api/cutomers`, { // keeping the typo as per docs
+        const response = await fetch(`${API_BASE_URL}/api/customers`, { // keeping the typo as per docs
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -68,7 +68,7 @@ export const customerService = {
 
         // Assumption: Endpoint exists
         const { token } = authService.getStoredAuth();
-        const response = await fetch(`${API_BASE_URL}/api/cutomers/${customerId}/messages`, {
+        const response = await fetch(`${API_BASE_URL}/api/customers/${customerId}/messages`, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -96,7 +96,7 @@ export const customerService = {
         }
 
         const { token } = authService.getStoredAuth();
-        const response = await fetch(`${API_BASE_URL}/api/cutomers/${customerId}/messages`, {
+        const response = await fetch(`${API_BASE_URL}/api/customers/${customerId}/messages`, {
             method: 'POST',
             body: JSON.stringify({ text }),
             headers: {

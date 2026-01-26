@@ -109,3 +109,48 @@ export interface RegisterData {
   pPassword: string;
   pRole: 'admin' | 'user';
 }
+
+export interface MenuItem {
+  id?: string;
+  name: string;
+  description: string;
+  price: number;
+  imageUrl: string;
+  isAvailable: boolean;
+  createdAt?: string;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  currentStock: number;
+  costPrice: number;
+  unit: string;
+}
+
+export interface StockAdjustmentRequest {
+  productId: string;
+  quantity: number;
+  reason: string;
+}
+
+export interface FinancialTransaction {
+  id: string;
+  date: string;
+  description: string;
+  amount: number;
+  type: 'income' | 'expense';
+  channel?: string;
+}
+
+export interface DashboardReport {
+  totalIncome: number;
+  totalExpense: number;
+  balance: number;
+}
+
+export interface BillingByChannel {
+  channel: string;
+  totalAmount: number;
+  transactionCount: number;
+}

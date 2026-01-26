@@ -5,7 +5,7 @@ import { Customer, Message } from '../types';
 import { customerService } from '../services/customerService';
 import { HubConnectionBuilder, HubConnection, LogLevel } from '@microsoft/signalr';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8081';
 const ENABLE_MOCK = import.meta.env.VITE_ENABLE_MOCK === 'true';
 
 const Customers: React.FC = () => {

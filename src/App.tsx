@@ -7,6 +7,9 @@ import Dashboard from './pages/Dashboard';
 import Analytics from './pages/Analytics';
 import Customers from './pages/Customers';
 import Orders from './pages/Orders';
+import Menu from './pages/Menu';
+import Inventory from './pages/Inventory';
+import Finances from './pages/Finances';
 import Settings from './pages/Settings';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
@@ -39,6 +42,9 @@ const AppRoutes: React.FC = () => {
       >
         <Route index element={<Dashboard />} />
         <Route path="orders" element={<Orders />} />
+        <Route path="menu" element={<Menu />} />
+        <Route path="inventory" element={<Inventory />} />
+        <Route path="finances" element={<Finances />} />
         <Route path="analytics" element={<Analytics />} />
         <Route path="customers" element={<Customers />} />
         <Route path="settings" element={<Settings />} />

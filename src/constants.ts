@@ -1,11 +1,11 @@
-import { DailySales, Marketplace, Order, KPI } from './types';
+import { DailySales, Marketplace, Order, KPI, OrderStatus } from './types';
 import { ShoppingBag, DollarSign, Users, TrendingUp } from 'lucide-react';
 
 export const MOCK_DAILY_SALES: DailySales[] = Array.from({ length: 30 }, (_, i) => {
   const date = new Date();
   date.setDate(date.getDate() - (29 - i));
   const dateStr = date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-  
+
   // Simulate some realistic patterns (higher on weekends)
   const isWeekend = date.getDay() === 0 || date.getDay() === 6;
   const multiplier = isWeekend ? 1.5 : 1.0;
@@ -26,11 +26,67 @@ export const MOCK_DAILY_SALES: DailySales[] = Array.from({ length: 30 }, (_, i) 
 });
 
 export const MOCK_ORDERS: Order[] = [
-  { id: '#ORD-001', customerName: 'João Silva', marketplace: Marketplace.IFOOD, amount: 89.90, status: 'Entregue', date: 'Hoje, 19:30', items: ['2x Burger Artesanal', '1x Batata Frita G'] },
-  { id: '#ORD-002', customerName: 'Maria Oliveira', marketplace: Marketplace.UBER_EATS, amount: 45.50, status: 'Preparando', date: 'Hoje, 20:15', items: ['1x Pizza Média'] },
-  { id: '#ORD-003', customerName: 'Carlos Souza', marketplace: Marketplace.NINETY_NINE, amount: 32.00, status: 'Entregue', date: 'Hoje, 18:45', items: ['1x Açaí 500ml'] },
-  { id: '#ORD-004', customerName: 'Ana Pereira', marketplace: Marketplace.IFOOD, amount: 120.00, status: 'Cancelado', date: 'Ontem, 21:00', items: ['Combina Família Sushi'] },
-  { id: '#ORD-005', customerName: 'Roberto Lima', marketplace: Marketplace.DIRECT, amount: 55.00, status: 'Entregue', date: 'Ontem, 20:10', items: ['1x Yakisoba Misto'] },
+  {
+    id: '#ORD-001',
+    customerName: 'João Silva',
+    marketplace: Marketplace.IFOOD,
+    platform: Marketplace.IFOOD,
+    amount: 89.90,
+    status: OrderStatus.COMPLETED,
+    date: 'Hoje, 19:30',
+    items: [
+      { name: 'Burger Artesanal', quantity: 2, price: 35.00 },
+      { name: 'Batata Frita G', quantity: 1, price: 19.90 }
+    ]
+  },
+  {
+    id: '#ORD-002',
+    customerName: 'Maria Oliveira',
+    marketplace: Marketplace.UBER_EATS,
+    platform: Marketplace.UBER_EATS,
+    amount: 45.50,
+    status: OrderStatus.PREPARING,
+    date: 'Hoje, 20:15',
+    items: [
+      { name: 'Pizza Média', quantity: 1, price: 45.50 }
+    ]
+  },
+  {
+    id: '#ORD-003',
+    customerName: 'Carlos Souza',
+    marketplace: Marketplace.NINETY_NINE,
+    platform: Marketplace.NINETY_NINE,
+    amount: 32.00,
+    status: OrderStatus.COMPLETED,
+    date: 'Hoje, 18:45',
+    items: [
+      { name: 'Açaí 500ml', quantity: 1, price: 32.00 }
+    ]
+  },
+  {
+    id: '#ORD-004',
+    customerName: 'Ana Pereira',
+    marketplace: Marketplace.IFOOD,
+    platform: Marketplace.IFOOD,
+    amount: 120.00,
+    status: OrderStatus.CANCELLED,
+    date: 'Ontem, 21:00',
+    items: [
+      { name: 'Combina Família Sushi', quantity: 1, price: 120.00 }
+    ]
+  },
+  {
+    id: '#ORD-005',
+    customerName: 'Roberto Lima',
+    marketplace: Marketplace.DIRECT,
+    platform: Marketplace.DIRECT,
+    amount: 55.00,
+    status: OrderStatus.COMPLETED,
+    date: 'Ontem, 20:10',
+    items: [
+      { name: 'Yakisoba Misto', quantity: 1, price: 55.00 }
+    ]
+  },
 ];
 
 export const MOCK_KPIS: KPI[] = [

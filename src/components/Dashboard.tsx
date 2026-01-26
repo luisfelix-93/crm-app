@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
-  BarChart, Bar, Legend, PieChart, Pie, Cell 
+import {
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  BarChart, Bar, Legend, PieChart, Pie, Cell
 } from 'recharts';
 import { RefreshCw, TrendingUp, TrendingDown, DollarSign, ShoppingBag, Users, Zap } from 'lucide-react';
 import { MOCK_DAILY_SALES, MOCK_KPIS, MOCK_ORDERS } from '../constants';
 import { generateSalesAnalysis } from '../services/geminiService';
-import { AIAnalysisResult, Marketplace } from '../types';
+import { AIAnalysisResult, Marketplace, OrderStatus, Order } from '../types';
 
 // Colors for charts
 const COLORS = {
@@ -87,14 +87,14 @@ const Dashboard: React.FC = () => {
               <AreaChart data={MOCK_DAILY_SALES} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#EA1D2C" stopOpacity={0.1}/>
-                    <stop offset="95%" stopColor="#EA1D2C" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#EA1D2C" stopOpacity={0.1} />
+                    <stop offset="95%" stopColor="#EA1D2C" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <XAxis dataKey="date" tick={{fontSize: 12}} stroke="#94a3b8" />
-                <YAxis tick={{fontSize: 12}} stroke="#94a3b8" tickFormatter={(value) => `R$${value/1000}k`} />
+                <XAxis dataKey="date" tick={{ fontSize: 12 }} stroke="#94a3b8" />
+                <YAxis tick={{ fontSize: 12 }} stroke="#94a3b8" tickFormatter={(value) => `R$${value / 1000}k`} />
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <Tooltip 
+                <Tooltip
                   contentStyle={{ backgroundColor: '#fff', borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                   formatter={(value: number) => [`R$ ${value.toFixed(2)}`, 'Vendas']}
                 />
@@ -141,7 +141,7 @@ const Dashboard: React.FC = () => {
         <div className="absolute top-0 right-0 p-4 opacity-10">
           <Zap className="w-32 h-32 text-blue-600" />
         </div>
-        
+
         <div className="flex justify-between items-center mb-4 relative z-10">
           <div className="flex items-center gap-2">
             <div className="p-2 bg-blue-100 rounded-lg text-blue-600">
@@ -152,7 +152,7 @@ const Dashboard: React.FC = () => {
               <p className="text-sm text-gray-600">Análise estratégica baseada nos seus dados de vendas</p>
             </div>
           </div>
-          <button 
+          <button
             onClick={handleGenerateInsight}
             disabled={loadingAnalysis}
             className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 text-sm font-medium shadow-sm"
@@ -184,7 +184,7 @@ const Dashboard: React.FC = () => {
                 ))}
               </ul>
             </div>
-            
+
             <div className="bg-white/80 backdrop-blur-sm p-4 rounded-lg border border-blue-100">
               <h3 className="text-red-700 font-bold mb-2 flex items-center">
                 <span className="w-2 h-2 bg-red-500 rounded-full mr-2"></span>
@@ -210,7 +210,7 @@ const Dashboard: React.FC = () => {
             </div>
           </div>
         )}
-        
+
         {!analysis && !loadingAnalysis && (
           <div className="text-center py-8 text-gray-500 text-sm relative z-10">
             Clique em "Gerar Análise" para receber insights personalizados sobre sua performance.
@@ -243,26 +243,28 @@ const Dashboard: React.FC = () => {
                   <td className="px-6 py-4">{order.customerName}</td>
                   <td className="px-6 py-4">
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
-                      ${order.marketplace === Marketplace.IFOOD ? 'bg-red-100 text-red-800' : 
+                      ${order.marketplace === Marketplace.IFOOD ? 'bg-red-100 text-red-800' :
                         order.marketplace === Marketplace.UBER_EATS ? 'bg-green-100 text-green-800' :
-                        order.marketplace === Marketplace.NINETY_NINE ? 'bg-yellow-100 text-yellow-800' :
-                        'bg-blue-100 text-blue-800'}`}>
+                          order.marketplace === Marketplace.NINETY_NINE ? 'bg-yellow-100 text-yellow-800' :
+                            'bg-blue-100 text-blue-800'}`}>
                       {order.marketplace}
                     </span>
                   </td>
                   <td className="px-6 py-4 font-medium">R$ {order.amount.toFixed(2)}</td>
                   <td className="px-6 py-4">
                     <span className={`inline-flex items-center
-                      ${order.status === 'Entregue' ? 'text-green-600' : 
-                        order.status === 'Cancelado' ? 'text-red-600' : 'text-orange-600'}`}>
+                      ${order.status === OrderStatus.COMPLETED ? 'text-green-600' :
+                        order.status === OrderStatus.CANCELLED ? 'text-red-600' : 'text-orange-600'}`}>
                       <span className={`w-2 h-2 rounded-full mr-2 
-                        ${order.status === 'Entregue' ? 'bg-green-600' : 
-                          order.status === 'Cancelado' ? 'bg-red-600' : 'bg-orange-600'}`}></span>
-                      {order.status}
+                        ${order.status === OrderStatus.COMPLETED ? 'bg-green-600' :
+                          order.status === OrderStatus.CANCELLED ? 'bg-red-600' : 'bg-orange-600'}`}></span>
+                      {order.status === OrderStatus.COMPLETED ? 'Entregue' :
+                        order.status === OrderStatus.CANCELLED ? 'Cancelado' :
+                          order.status === OrderStatus.PREPARING ? 'Preparando' : 'Outro'}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-gray-400 truncate max-w-xs" title={order.items.join(', ')}>
-                    {order.items.join(', ')}
+                  <td className="px-6 py-4 text-gray-400 truncate max-w-xs" title={order.items.map(i => `${i.quantity}x ${i.name}`).join(', ')}>
+                    {order.items.map(i => `${i.quantity}x ${i.name}`).join(', ')}
                   </td>
                 </tr>
               ))}

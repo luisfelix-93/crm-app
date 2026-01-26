@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, ShoppingBag, Users, Settings, PieChart, Store, LogOut } from 'lucide-react';
+import { LayoutDashboard, ShoppingBag, Users, Settings, PieChart, Store, LogOut, Utensils, Package, DollarSign } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -19,6 +19,9 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/' },
     { id: 'orders', label: 'Pedidos', icon: ShoppingBag, path: '/orders' },
+    { id: 'menu', label: 'Cardápio', icon: Utensils, path: '/menu' },
+    { id: 'inventory', label: 'Estoque', icon: Package, path: '/inventory' },
+    { id: 'finances', label: 'Financeiro', icon: DollarSign, path: '/finances' },
     { id: 'analytics', label: 'Análise de Mercado', icon: PieChart, path: '/analytics' },
     { id: 'customers', label: 'Clientes CRM', icon: Users, path: '/customers' },
     { id: 'settings', label: 'Configurações', icon: Settings, path: '/settings' },

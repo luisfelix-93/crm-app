@@ -49,6 +49,7 @@ Disparado quando o status de um pedido é alterado.
 Responsável por receber mensagens de provedores externos (ex: iFood, WhatsApp) e encaminhá-las para o sistema.
 
 - **Endpoint (Webhook):** `POST /api/messaging/webhook`
+- **Segurança:** Requer header `X-Webhook-Secret` com o token configurado no backend.
 - **Payload esperada:**
 
   ```json
