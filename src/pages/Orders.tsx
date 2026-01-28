@@ -6,7 +6,7 @@ import { Order, OrderItem, OrderStatus } from '../types'; // Import OrderStatus
 import { HubConnectionBuilder, HubConnection, LogLevel } from '@microsoft/signalr'; // SignalR imports
 
 const ENABLE_MOCK = import.meta.env.VITE_ENABLE_MOCK === 'true';
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'; // Fallback or explicit env
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8081'; // Fallback or explicit env
 
 const Orders: React.FC = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);

@@ -22,7 +22,6 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
     { id: 'menu', label: 'Cardápio', icon: Utensils, path: '/menu' },
     { id: 'inventory', label: 'Estoque', icon: Package, path: '/inventory' },
     { id: 'finances', label: 'Financeiro', icon: DollarSign, path: '/finances' },
-    { id: 'analytics', label: 'Análise de Mercado', icon: PieChart, path: '/analytics' },
     { id: 'customers', label: 'Clientes CRM', icon: Users, path: '/customers' },
     { id: 'settings', label: 'Configurações', icon: Settings, path: '/settings' },
   ];

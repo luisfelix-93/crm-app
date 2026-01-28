@@ -4,7 +4,6 @@ import MainLayout from './components/MainLayout';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
-import Analytics from './pages/Analytics';
 import Customers from './pages/Customers';
 import Orders from './pages/Orders';
 import Menu from './pages/Menu';
@@ -45,7 +44,6 @@ const AppRoutes: React.FC = () => {
         <Route path="menu" element={<Menu />} />
         <Route path="inventory" element={<Inventory />} />
         <Route path="finances" element={<Finances />} />
-        <Route path="analytics" element={<Analytics />} />
         <Route path="customers" element={<Customers />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />

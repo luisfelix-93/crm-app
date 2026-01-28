@@ -1,13 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-    PieChart, Pie, Cell, Legend
+    PieChart, Pie, Cell, Legend, AreaChart, Area
 } from 'recharts';
-import { RefreshCw, TrendingUp, TrendingDown, DollarSign, Calendar, Filter } from 'lucide-react';
+import { RefreshCw, TrendingUp, TrendingDown, DollarSign, Calendar, Filter, ShoppingBag, Users } from 'lucide-react';
 import { financeService } from '../services/financeService';
 import { FinancialTransaction, DashboardReport, BillingByChannel } from '../types';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
+const MARKETPLACE_COLORS: Record<string, string> = {
+    'iFood': '#EA1D2C',
+    'Uber Eats': '#06C167',
+    'Rappi': '#F7B731',
+    'Venda Direta': '#3B82F6'
+};
 
 const Finances: React.FC = () => {
     const [loading, setLoading] = useState(true);
@@ -26,7 +32,6 @@ const Finances: React.FC = () => {
     const loadData = async () => {
         setLoading(true);
         try {
-            // Parallel fetch
             const [transData, reportData, channelData] = await Promise.all([
                 financeService.getTransactions(startDate, endDate),
                 financeService.getDashboardReport(),
@@ -43,12 +48,44 @@ const Finances: React.FC = () => {
         }
     };
 
+    // Calculate/Aggregate Data for Charts
+
+    // Revenue Evolution (AreaChart) from Transaction History
+    const revenueData = useMemo(() => {
+        const data: Record<string, number> = {};
+        // Initialize days in range could be better, but greedy approach for now
+        transactions.filter(t => t.type === 'income').forEach(t => {
+            const dateStr = new Date(t.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+            data[dateStr] = (data[dateStr] || 0) + t.amount;
+        });
+        return Object.entries(data)
+            .map(([name, valor]) => ({ name, valor }))
+            .sort((a, b) => a.name.localeCompare(b.name)); // Basic sort, DD/MM works if within same year/month structure mostly
+    }, [transactions]);
+
+    // Hourly Data (Mock for now as per plan)
+    const hourlyData = [
+        { hour: '11:00', orders: 12 },
+        { hour: '12:00', orders: 45 },
+        { hour: '13:00', orders: 38 },
+        { hour: '14:00', orders: 15 },
+        { hour: '18:00', orders: 25 },
+        { hour: '19:00', orders: 55 },
+        { hour: '20:00', orders: 62 },
+        { hour: '21:00', orders: 48 },
+        { hour: '22:00', orders: 30 },
+    ];
+
+    // Helper for KPI
+    const totalOrders = channelReport.reduce((acc, curr) => acc + curr.transactionCount, 0);
+    const ticketMedio = totalOrders > 0 && report ? report.totalIncome / totalOrders : 0;
+
     return (
         <div className="p-6 space-y-6">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-800">Financeiro</h1>
-                    <p className="text-gray-600">Visão geral de receitas e despesas</p>
+                    <h1 className="text-2xl font-bold text-gray-800">Financeiro & Analytics</h1>
+                    <p className="text-gray-600">Visão geral de receitas, despesas e performance</p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
@@ -80,50 +117,101 @@ const Finances: React.FC = () => {
             </div>
 
             {/* KPI Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between group hover:shadow-md transition-shadow">
-                    <div>
-                        <p className="text-gray-500 text-sm font-medium mb-1">Receita Total</p>
-                        {loading ? <div className="h-8 w-24 bg-gray-100 animate-pulse rounded"></div> : (
-                            <h3 className="text-2xl font-bold text-gray-800">R$ {report?.totalIncome.toFixed(2)}</h3>
-                        )}
-                    </div>
-                    <div className="p-3 bg-green-50 text-green-600 rounded-full group-hover:bg-green-100 transition-colors">
-                        <TrendingUp className="w-6 h-6" />
-                    </div>
-                </div>
-
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between group hover:shadow-md transition-shadow">
-                    <div>
-                        <p className="text-gray-500 text-sm font-medium mb-1">Despesas</p>
-                        {loading ? <div className="h-8 w-24 bg-gray-100 animate-pulse rounded"></div> : (
-                            <h3 className="text-2xl font-bold text-gray-800">R$ {report?.totalExpense.toFixed(2)}</h3>
-                        )}
-                    </div>
-                    <div className="p-3 bg-red-50 text-red-600 rounded-full group-hover:bg-red-100 transition-colors">
-                        <TrendingDown className="w-6 h-6" />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {/* Income */}
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <p className="text-sm font-medium text-gray-500">Receita Total</p>
+                            {loading ? <div className="h-8 w-24 bg-gray-100 animate-pulse rounded mt-1"></div> : (
+                                <h3 className="text-2xl font-bold text-gray-800 mt-1">R$ {report?.totalIncome.toFixed(2)}</h3>
+                            )}
+                        </div>
+                        <div className="p-2 bg-green-50 rounded-lg">
+                            <DollarSign className="w-6 h-6 text-green-600" />
+                        </div>
                     </div>
                 </div>
 
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between group hover:shadow-md transition-shadow">
-                    <div>
-                        <p className="text-gray-500 text-sm font-medium mb-1">Saldo</p>
-                        {loading ? <div className="h-8 w-24 bg-gray-100 animate-pulse rounded"></div> : (
-                            <h3 className={`text-2xl font-bold ${report && report.balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                                R$ {report?.balance.toFixed(2)}
-                            </h3>
-                        )}
+                {/* Expenses */}
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <p className="text-sm font-medium text-gray-500">Despesas</p>
+                            {loading ? <div className="h-8 w-24 bg-gray-100 animate-pulse rounded mt-1"></div> : (
+                                <h3 className="text-2xl font-bold text-gray-800 mt-1">R$ {report?.totalExpense.toFixed(2)}</h3>
+                            )}
+                        </div>
+                        <div className="p-2 bg-red-50 rounded-lg">
+                            <TrendingDown className="w-6 h-6 text-red-600" />
+                        </div>
                     </div>
-                    <div className="p-3 bg-blue-50 text-blue-600 rounded-full group-hover:bg-blue-100 transition-colors">
-                        <DollarSign className="w-6 h-6" />
+                </div>
+
+                {/* Balance */}
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <p className="text-sm font-medium text-gray-500">Saldo Líquido</p>
+                            {loading ? <div className="h-8 w-24 bg-gray-100 animate-pulse rounded mt-1"></div> : (
+                                <h3 className={`text-2xl font-bold mt-1 ${report && report.balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                    R$ {report?.balance.toFixed(2)}
+                                </h3>
+                            )}
+                        </div>
+                        <div className="p-2 bg-blue-50 rounded-lg">
+                            <TrendingUp className="w-6 h-6 text-blue-600" />
+                        </div>
+                    </div>
+                </div>
+
+                {/* Ticket Average */}
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <p className="text-sm font-medium text-gray-500">Ticket Médio</p>
+                            {loading ? <div className="h-8 w-24 bg-gray-100 animate-pulse rounded mt-1"></div> : (
+                                <h3 className="text-2xl font-bold text-gray-800 mt-1">R$ {ticketMedio.toFixed(2)}</h3>
+                            )}
+                        </div>
+                        <div className="p-2 bg-purple-50 rounded-lg">
+                            <DollarSign className="w-6 h-6 text-purple-600" />
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Billing by Channel Chart */}
+            {/* Charts Area */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                {/* Revenue Evolution (Merged from Analytics) */}
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 lg:col-span-2">
+                    <h2 className="text-lg font-bold text-gray-800 mb-4">Evolução da Receita</h2>
+                    <div className="h-80">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart data={revenueData}>
+                                <defs>
+                                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.8} />
+                                        <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
+                                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#6B7280' }} />
+                                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6B7280' }} tickFormatter={(value) => `R$${value}`} />
+                                <Tooltip
+                                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
+                                    formatter={(value: number) => [`R$ ${value.toFixed(2)}`, 'Receita']}
+                                />
+                                <Area type="monotone" dataKey="valor" stroke="#3B82F6" strokeWidth={3} fillOpacity={1} fill="url(#colorRevenue)" />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+
+                {/* Marketplace Split */}
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                    <h3 className="font-bold text-gray-800 mb-6">Faturamento por Canal</h3>
+                    <h2 className="text-lg font-bold text-gray-800 mb-4">Faturamento por Canal</h2>
                     <div className="h-64">
                         {loading ? <div className="h-full w-full bg-gray-50 animate-pulse rounded"></div> : (
                             <ResponsiveContainer width="100%" height="100%">
@@ -136,26 +224,38 @@ const Finances: React.FC = () => {
                                         outerRadius={80}
                                         paddingAngle={5}
                                         dataKey="totalAmount"
+                                        nameKey="channel"
                                     >
                                         {channelReport.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                            <Cell key={`cell-${index}`} fill={MARKETPLACE_COLORS[entry.channel] || COLORS[index % COLORS.length]} />
                                         ))}
                                     </Pie>
                                     <Tooltip formatter={(value: number) => [`R$ ${value.toFixed(2)}`, 'Faturamento']} />
-                                    <Legend />
+                                    <Legend layout="horizontal" verticalAlign="bottom" align="center" wrapperStyle={{ paddingTop: '20px' }} />
                                 </PieChart>
                             </ResponsiveContainer>
                         )}
                     </div>
+                    {/* Legend detail if needed */}
                 </div>
 
-                {/* Placeholder for future chart or data */}
-                <div className="bg-gradient-to-br from-blue-600 to-indigo-700 p-6 rounded-xl shadow-sm border border-transparent text-white flex flex-col justify-center">
-                    <h3 className="font-bold text-2xl mb-2">Relatórios Avançados</h3>
-                    <p className="text-blue-100 mb-6">Obtenha insights detalhados sobre o desempenho do seu negócio com nossos relatórios premium.</p>
-                    <button className="self-start px-4 py-2 bg-white text-blue-600 font-medium rounded-lg hover:bg-blue-50 transition-colors shadow-sm">
-                        Em breve
-                    </button>
+                {/* Hourly Volume (Mocked) */}
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 lg:col-span-3">
+                    <h2 className="text-lg font-bold text-gray-800 mb-4">Pico de Vendas por Hora (Estimado)</h2>
+                    <div className="h-64">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={hourlyData}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
+                                <XAxis dataKey="hour" axisLine={false} tickLine={false} tick={{ fill: '#6B7280' }} />
+                                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6B7280' }} />
+                                <Tooltip
+                                    cursor={{ fill: '#F3F4F6' }}
+                                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
+                                />
+                                <Bar dataKey="orders" fill="#3B82F6" radius={[4, 4, 0, 0]} barSize={40} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
                 </div>
             </div>
 
